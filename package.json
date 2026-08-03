@@ -1,6 +1,6 @@
 {
   "name": "polyblog",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": false,
   "description": "Polyblog CLI — manage multilingual blogs and articles: create, update and publish content, generate SEO articles, research topics from Reddit and RSS, and run the publishing autopilot",
   "license": "Apache-2.0",

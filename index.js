@@ -21,6 +21,7 @@ const articlesCommand = require('./articlesCommand.js')
 const blogsCommand = require('./blogsCommand.js')
 const getAppUrl = require('./getAppUrl.js')
 const session = require('./session.js')
+const signupCommand = require('./signupCommand.js')
 const sitemapCommand = require('./sitemapCommand.js')
 const topicsCommand = require('./topicsCommand.js')
 const packageJson = require('./package.json')
@@ -34,6 +35,10 @@ program
   .name(BINARY_NAME)
   .description('polyblog cli')
   .version(packageJson.version)
+  // `signup` before `login`: an agent sent at polyblog.io for the first time
+  // has no account to log into, and that was the one step it could not do
+  // without a person at the browser.
+  .addCommand(signupCommand())
   .addCommand(
     loginCommand({
       binaryName: BINARY_NAME,
