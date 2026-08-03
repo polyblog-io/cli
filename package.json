@@ -1,0 +1,48 @@
+{
+  "name": "polyblog",
+  "version": "1.0.0",
+  "private": false,
+  "description": "Polyblog CLI — manage multilingual blogs and articles: create, update and publish content, generate SEO articles, research topics from Reddit and RSS, and run the publishing autopilot",
+  "license": "Apache-2.0",
+  "repository": "github:polyblog-io/cli",
+  "homepage": "https://www.polyblog.io/developers/",
+  "author": "Polyblog",
+  "type": "commonjs",
+  "main": "./dist/index.js",
+  "bin": {
+    "polyblog": "./dist/index.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "build": "node scripts/build.js",
+    "develop": "node index.js",
+    "prepublishOnly": "npm run build",
+    "publish:npm": "npm publish --access public",
+    "publish:repo": "node scripts/publishCli.mjs"
+  },
+  "files": [
+    "dist",
+    "skills"
+  ],
+  "keywords": [
+    "blog",
+    "articles",
+    "multilingual",
+    "cms"
+  ],
+  "dependencies": {
+    "commander": "8.3.0",
+    "fs-extra": "10.1.0",
+    "inquirer": "8.2.5",
+    "node-localstorage": "2.2.1",
+    "openai": "4.100.0"
+  },
+  "devDependencies": {
+    "@monorepool/shared": "0.0.0",
+    "@polyblog/client": "0.0.0",
+    "esbuild": "0.25.4",
+    "eslint": "10.8.0"
+  }
+}
