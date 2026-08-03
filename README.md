@@ -31,11 +31,28 @@ Found 2 blog(s):
 
 ## Authentication
 
-`polyblog login` starts a temporary localhost server, opens your browser to
-app.polyblog.io, and receives the session tokens on the redirect back. Tokens
-are stored in `~/.polyblog/` and reused by every later command;
-`polyblog logout` clears them. A command run without a valid session prints
-"Please login first" and starts the browser flow by itself.
+Two ways in:
+
+- **Browser** — `polyblog login --browser` (or plain `polyblog login` and
+  pick it) starts a temporary localhost server, opens your browser to
+  app.polyblog.io, and receives the session tokens on the redirect back.
+  Tokens are stored in `~/.polyblog/`.
+- **API key** — `polyblog login --with-key` prompts (masked) for an API key
+  secret and stores it, or export `POLYBLOG_API_KEY=<key secret>` and skip
+  the login step entirely — ideal for CI and headless agents. Keys are
+  created in the app under a blog's API keys page; new keys default to
+  read-only scopes, so widen the key there before using write commands. The
+  secret is never accepted as a command-line argument.
+
+A stored browser session takes precedence over a stored key, which takes
+precedence over the environment variable. `polyblog logout` clears the stored
+session and any stored key (an exported `POLYBLOG_API_KEY` stays in effect —
+the CLI tells you so).
+
+On an interactive terminal, a command run without credentials prints "Please
+login first" and starts the browser flow by itself. Without a terminal it
+fails immediately with exit code 1 and instructions on stderr — it never
+opens a browser headlessly.
 
 The three AI image commands (`articles generate-image`,
 `articles generate-cover`, `blogs generate-cover`) call the OpenAI API
@@ -48,8 +65,24 @@ else, including full article generation, runs server-side and needs no key.
 ### Session
 
 ```bash
-polyblog login    # log in via browser; tokens land in ~/.polyblog/
-polyblog logout   # clear the stored session
+polyblog login --browser    # log in via browser; tokens land in ~/.polyblog/
+polyblog login --with-key   # store an API key secret (masked prompt)
+polyblog login              # interactive chooser between the two
+polyblog logout             # clear the stored session and any stored key
+```
+
+### Machine-readable output
+
+Every subcommand accepts `--json` and prints real, parseable JSON (no color)
+to stdout — lists and `get`/`read` print the raw documents, mutations print a
+small `{ "ok": true, "id": "…" }` result. Errors go to stderr with exit
+code 1; with `--json` the error is a single JSON line, so stdout stays
+parseable.
+
+```bash
+polyblog blogs list --json | jq '.[] | {id: ._id, name}'
+polyblog schema                     # the whole command tree as JSON
+polyblog schema articles list       # one subtree: options, arguments
 ```
 
 ### Articles
@@ -170,6 +203,8 @@ An optional `topicSources.json` beside it overrides the topic sources used by
 
 Environment variables:
 
+- `POLYBLOG_API_KEY` authenticates headlessly with an API key secret — no
+  login step needed.
 - `POLYBLOG_API_URL` overrides the API endpoint — only needed against a
   non-production deployment.
 - `OPENAI_API_KEY` is required only by the three AI image commands.

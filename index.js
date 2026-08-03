@@ -10,25 +10,57 @@ if (!process.env.WAITERIO_ENV) {
   process.env.WAITERIO_ENV = 'production'
 }
 
-const program = require('commander')
+const commander = require('commander')
+const loginCommand = require('@monorepool/agentfirst/loginCommand.js')
+const logoutCommand = require('@monorepool/agentfirst/logoutCommand.js')
+const schemaCommand = require('@monorepool/agentfirst/schemaCommand.js')
+const skillsCommand = require('@monorepool/agentfirst/skillsCommand.js')
+const { setApiKeyForPolyblogClient } = require('@polyblog/client/apiKey.js')
+const getBlogs = require('@polyblog/client/getBlogs.js').default
 const articlesCommand = require('./articlesCommand.js')
 const blogsCommand = require('./blogsCommand.js')
-const loginCommand = require('./loginCommand.js')
-const logoutCommand = require('./logoutCommand.js')
+const getAppUrl = require('./getAppUrl.js')
+const session = require('./session.js')
 const sitemapCommand = require('./sitemapCommand.js')
-const skillsCommand = require('./skillsCommand.js')
 const topicsCommand = require('./topicsCommand.js')
 const packageJson = require('./package.json')
 
+const BINARY_NAME = 'polyblog'
+const ENV_KEY_NAME = 'POLYBLOG_API_KEY'
+
+const program = new commander.Command()
+
 program
-  .name('polyblog')
+  .name(BINARY_NAME)
   .description('polyblog cli')
   .version(packageJson.version)
+  .addCommand(
+    loginCommand({
+      binaryName: BINARY_NAME,
+      appUrl: getAppUrl(),
+      session,
+      envKeyName: ENV_KEY_NAME,
+      // One cheap authenticated GET so a wrong key fails at login instead of
+      // at the first real command.
+      verify: async () => {
+        setApiKeyForPolyblogClient(session.getApiKeySecret())
+        const blogs = await getBlogs()
+
+        return `Logged in with an API key — ${blogs.length} blog(s) visible.`
+      },
+    }),
+  )
+  .addCommand(
+    logoutCommand({
+      binaryName: BINARY_NAME,
+      session,
+      envKeyName: ENV_KEY_NAME,
+    }),
+  )
   .addCommand(articlesCommand())
   .addCommand(blogsCommand())
-  .addCommand(loginCommand())
-  .addCommand(logoutCommand())
   .addCommand(sitemapCommand())
-  .addCommand(skillsCommand())
+  .addCommand(skillsCommand({ baseDirectory: __dirname }))
   .addCommand(topicsCommand())
+  .addCommand(schemaCommand({ program }))
   .parse(process.argv)
