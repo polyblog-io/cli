@@ -104,6 +104,7 @@ polyblog articles get                           # raw JSON array (--json, -n, -l
 polyblog articles read <idOrSlug>               # formatted view with content as plain text (-l)
 polyblog articles add --title "..." --content "..." --blogId <blogId> -l en
 polyblog articles update <idOrSlug> --title "..." --content-file ./content.md
+polyblog articles update <idOrSlug> --cover-url https://www.imagelato.com/images/my-article-a1b2c3d4.jpg
 polyblog articles delete <articleId>            # permanent
 ```
 
@@ -112,7 +113,13 @@ polyblog articles delete <articleId>            # permanent
 `--format` (markdown or html), `--slug`, `--description`, `--author`,
 `--categories` (comma-separated). `update` preserves every field you do not
 pass; `--published true` publishes, `--published false` unpublishes, and
-`--categories` replaces the whole list.
+`--categories` replaces the whole list. `--cover-url` points the article at an
+image that is already hosted — typically the cover another locale of the same
+article already uses — and must be an absolute `http(s)` URL; unlike
+`generate-cover` it costs nothing. Prefer a Polyblog-hosted image: the blog
+derives its responsive `-640w.jpg` … `-1920w.webp` variants from the cover
+filename, so a cover on any other host renders a broken hero and a broken card
+even though the stored URL itself resolves.
 
 ### Generated articles
 
@@ -137,7 +144,10 @@ polyblog blogs generate-cover <blogIdOrName> --prompt "..."    # sets the blog c
 ```
 
 All three require `OPENAI_API_KEY` in the environment. Without `--prompt`,
-cover generation derives one from the article or blog title.
+cover generation derives one from the article or blog title. To reuse an image
+that already exists instead of paying for a new one — for instance giving a
+translation the cover of its original — use
+`polyblog articles update <idOrSlug> --cover-url <url>`.
 
 ### Blogs
 
@@ -205,7 +215,10 @@ A `polyblog.json` in the directory you run the CLI from supplies the default
 blog and organization:
 
 ```json
-{ "organizationId": "64a1f2c9e4b0a1b2c3d4e5f6", "blogId": "64a1f2c9e4b0a1b2c3d4e5f7" }
+{
+  "organizationId": "64a1f2c9e4b0a1b2c3d4e5f6",
+  "blogId": "64a1f2c9e4b0a1b2c3d4e5f7"
+}
 ```
 
 An optional `topicSources.json` beside it overrides the topic sources used by

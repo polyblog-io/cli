@@ -1,18 +1,19 @@
 /* Copyright 2013 - 2024 Waiterio LLC */
-const createEnsureAuth = require('@monorepool/agentfirst/ensureAuth.js')
-const loginWithBrowser = require('@monorepool/agentfirst/loginWithBrowser.js')
-const resolveCredential = require('@monorepool/agentfirst/resolveCredential.js')
-const {
-  setAccessTokenForPolyblogClient,
+import createEnsureAuth from '@monorepool/agentfirst/ensureAuth.js'
+import loginWithBrowser from '@monorepool/agentfirst/loginWithBrowser.js'
+import resolveCredential from '@monorepool/agentfirst/resolveCredential.js'
+import {
   setAccessTokenCallbackForPolyblogClient,
-} = require('@polyblog/client/accessToken.js')
-const { setApiKeyForPolyblogClient } = require('@polyblog/client/apiKey.js')
-const {
+  setAccessTokenForPolyblogClient,
+} from '@polyblog/client/accessToken.js'
+import { setApiKeyForPolyblogClient } from '@polyblog/client/apiKey.js'
+import {
   isRefreshTokenExpired,
   setRefreshTokenForPolyblogClient,
-} = require('@polyblog/client/refreshToken.js')
-const getAppUrl = require('./getAppUrl.js')
-const session = require('./session.js')
+} from '@polyblog/client/refreshToken.js'
+
+import getAppUrl from './getAppUrl.js'
+import session from './session.js'
 
 // Resolves how this invocation authenticates and feeds the credential to the
 // bundled @polyblog/client. Precedence — stored browser session > stored API
@@ -81,7 +82,7 @@ function resolveLiveCredential() {
   return resolved
 }
 
-module.exports = async function ensureAuth() {
+export default async function ensureAuth() {
   let resolved = resolveLiveCredential()
 
   if (!resolved.mode) {

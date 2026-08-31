@@ -1,8 +1,9 @@
 /* Copyright 2013 - 2024 Waiterio LLC */
-const agentfirstSignupCommand = require('@monorepool/agentfirst/signupCommand.js')
-const getApiUrl = require('./getApiUrl.js')
-const getAppUrl = require('./getAppUrl.js')
-const session = require('./session.js')
+import agentfirstSignupCommand from '@monorepool/agentfirst/signupCommand.js'
+
+import getApiUrl from './getApiUrl.js'
+import getAppUrl from './getAppUrl.js'
+import session from './session.js'
 
 const BINARY_NAME = 'polyblog'
 
@@ -24,4 +25,4 @@ function signupCommand() {
   })
 }
 
-module.exports = signupCommand
+export default signupCommand

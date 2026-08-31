@@ -1,20 +1,22 @@
 /* Copyright 2013 - 2024 Waiterio LLC */
-const fs = require('node:fs')
-const { inspect } = require('node:util')
-const commander = require('commander')
-const inquirer = require('inquirer')
-const { withJson, printJson, fail } = require('@monorepool/agentfirst/output.js')
-const uuid = require('@monorepool/shared/uuid.js').default
-const ensureAuth = require('./ensureAuth.js')
-const getConfig = require('./getConfig.js')
-const getArticle = require('@polyblog/client/getArticle.js').default
-const getArticles = require('@polyblog/client/getArticles.js').default
-const addOrUpdateArticle = require('@polyblog/client/addOrUpdateArticle.js').default
-const updateArticleCover = require('@polyblog/client/updateArticleCover.js').default
-const deleteArticle = require('@polyblog/client/deleteArticle.js').default
-const addImage = require('@polyblog/client/addImage.js').default
-const generateArticle = require('@polyblog/client/generateArticle.js').default
-const OpenAI = require('openai').default
+import fs from 'node:fs'
+import { inspect } from 'node:util'
+
+import { fail, printJson, withJson } from '@monorepool/agentfirst/output.js'
+import uuid from '@monorepool/shared/uuid.js'
+import addImage from '@polyblog/client/addImage.js'
+import addOrUpdateArticle from '@polyblog/client/addOrUpdateArticle.js'
+import deleteArticle from '@polyblog/client/deleteArticle.js'
+import generateArticle from '@polyblog/client/generateArticle.js'
+import getArticle from '@polyblog/client/getArticle.js'
+import getArticles from '@polyblog/client/getArticles.js'
+import updateArticleCover from '@polyblog/client/updateArticleCover.js'
+import commander from 'commander'
+import inquirer from 'inquirer'
+import OpenAI from 'openai'
+
+import ensureAuth from './ensureAuth.js'
+import getConfig from './getConfig.js'
 
 function stripHtml(html) {
   return html
@@ -37,6 +39,37 @@ function stripHtml(html) {
     .trim()
 }
 
+// `--cover-url` points an article at an image that is already hosted, so the
+// only thing worth checking locally is that the value could actually be served
+// as a cover: an absolute http(s) URL. A bare `--cover-url` with no value
+// arrives as `true` (commander's optional-value form, used by every flag of
+// this command) and is rejected here as well.
+// Returns the normalized URL, or null if it is not an absolute http(s) one.
+//
+// The normalized `href` is what gets stored, never the raw argument: `new URL()`
+// parses successfully after silently stripping newlines and surrounding
+// whitespace, so a raw value can contain characters its parsed form does not.
+// A stored cover reaches the blog's JSON-LD through a bare `JSON.stringify`,
+// which does not escape `<`, so `…jpg</script><script>…` would otherwise end
+// the script element. `href` percent-encodes those characters.
+function normalizeAbsoluteHttpUrl(value) {
+  if (typeof value !== 'string') {
+    return null
+  }
+
+  try {
+    const url = new URL(value)
+
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+      return null
+    }
+
+    return url.href
+  } catch {
+    return null
+  }
+}
+
 async function fetchArticle(idOrSlug, options) {
   let article
 
@@ -56,8 +89,12 @@ async function fetchArticle(idOrSlug, options) {
     const config = getConfig()
     const blogId = config?.blogId
     const parameters = {}
-    if (blogId) parameters.blogId = blogId
-    if (options.locale) parameters.locale = options.locale
+    if (blogId) {
+      parameters.blogId = blogId
+    }
+    if (options.locale) {
+      parameters.locale = options.locale
+    }
     const articles = await getArticles(parameters)
     article = articles.find(a => a.slug === idOrSlug)
   }
@@ -87,10 +124,18 @@ function articlesCommand() {
       const blogId = options.blogId || config?.blogId
 
       const parameters = {}
-      if (blogId) parameters.blogId = blogId
-      if (options.locale) parameters.locale = options.locale
-      if (options.published) parameters.published = options.published
-      if (options.limit) parameters.limit = options.limit
+      if (blogId) {
+        parameters.blogId = blogId
+      }
+      if (options.locale) {
+        parameters.locale = options.locale
+      }
+      if (options.published) {
+        parameters.published = options.published
+      }
+      if (options.limit) {
+        parameters.limit = options.limit
+      }
 
       let articles = await getArticles(parameters)
 
@@ -110,7 +155,9 @@ function articlesCommand() {
         console.log(`Found ${articles.length} article(s):`)
         articles.forEach((article, index) => {
           const locale = article.locale ? ` [${article.locale}]` : ''
-          console.log(`${index + 1}. ${article.title || article._id}${locale} (${article._id})`)
+          console.log(
+            `${index + 1}. ${article.title || article._id}${locale} (${article._id})`,
+          )
         })
       }
     } catch (error) {
@@ -148,9 +195,15 @@ function articlesCommand() {
         const config = getConfig()
         const blogId = options.blogId || config?.blogId
         const parameters = { limit: options.limit || 10 }
-        if (blogId) parameters.blogId = blogId
-        if (options.locale) parameters.locale = options.locale
-        if (options.published) parameters.published = options.published
+        if (blogId) {
+          parameters.blogId = blogId
+        }
+        if (options.locale) {
+          parameters.locale = options.locale
+        }
+        if (options.published) {
+          parameters.published = options.published
+        }
         let articles = await getArticles(parameters)
         if (options.slug) {
           articles = articles.filter(article => article.slug === options.slug)
@@ -196,7 +249,9 @@ function articlesCommand() {
 
       console.log()
       console.log(bold(article.title))
-      const subtitle = [article.locale, article.slug, article._id].filter(Boolean)
+      const subtitle = [article.locale, article.slug, article._id].filter(
+        Boolean,
+      )
       console.log(dim(subtitle.join('  ·  ')))
       console.log()
 
@@ -211,18 +266,42 @@ function articlesCommand() {
       }
 
       const meta = []
-      if (article.author) meta.push(`${cyan('author')}  ${article.author}`)
-      if (article.blog) meta.push(`${cyan('blog')}  ${article.blog}`)
-      if (article.blogId) meta.push(`${cyan('blogId')}  ${article.blogId}`)
-      if (article.categories?.length) meta.push(`${cyan('categories')}  ${article.categories.join(', ')}`)
-      if (article.published != null) meta.push(`${cyan('published')}  ${article.published}`)
-      if (article.coverUrl) meta.push(`${cyan('coverUrl')}  ${article.coverUrl}`)
-      if (article.originalArticleId) meta.push(`${cyan('originalArticleId')}  ${article.originalArticleId}`)
-      if (article.translationStatus) meta.push(`${cyan('translationStatus')}  ${article.translationStatus}`)
-      if (article.translator) meta.push(`${cyan('translator')}  ${article.translator}`)
-      if (article.googleTranslate) meta.push(`${cyan('googleTranslate')}  true`)
-      if (article.creationTime) meta.push(`${cyan('created')}  ${article.creationTime}`)
-      if (article.lastEditTime) meta.push(`${cyan('edited')}   ${article.lastEditTime}`)
+      if (article.author) {
+        meta.push(`${cyan('author')}  ${article.author}`)
+      }
+      if (article.blog) {
+        meta.push(`${cyan('blog')}  ${article.blog}`)
+      }
+      if (article.blogId) {
+        meta.push(`${cyan('blogId')}  ${article.blogId}`)
+      }
+      if (article.categories?.length) {
+        meta.push(`${cyan('categories')}  ${article.categories.join(', ')}`)
+      }
+      if (article.published != null) {
+        meta.push(`${cyan('published')}  ${article.published}`)
+      }
+      if (article.coverUrl) {
+        meta.push(`${cyan('coverUrl')}  ${article.coverUrl}`)
+      }
+      if (article.originalArticleId) {
+        meta.push(`${cyan('originalArticleId')}  ${article.originalArticleId}`)
+      }
+      if (article.translationStatus) {
+        meta.push(`${cyan('translationStatus')}  ${article.translationStatus}`)
+      }
+      if (article.translator) {
+        meta.push(`${cyan('translator')}  ${article.translator}`)
+      }
+      if (article.googleTranslate) {
+        meta.push(`${cyan('googleTranslate')}  true`)
+      }
+      if (article.creationTime) {
+        meta.push(`${cyan('created')}  ${article.creationTime}`)
+      }
+      if (article.lastEditTime) {
+        meta.push(`${cyan('edited')}   ${article.lastEditTime}`)
+      }
 
       if (meta.length > 0) {
         console.log(dim('---'))
@@ -244,6 +323,10 @@ function articlesCommand() {
       .option('--content [content]', 'article content')
       .option('--blogId [blogId]', 'blog id')
       .option('-l, --locale [locale]', 'article locale')
+      .option(
+        '--originalArticleId [originalArticleId]',
+        "id of the article this one translates — adds it to that article's translation group instead of starting a new one",
+      )
       .option('--format [format]', 'article format (markdown or html)')
       .option('--slug [slug]', 'article slug')
       .option('--description [description]', 'article description')
@@ -281,9 +364,42 @@ function articlesCommand() {
 
       const _id = uuid()
       const creationTime = new Date().toISOString()
+
+      // Every screen that pairs an article with its locales groups on
+      // `originalArticleId`, so a translation added without one becomes an
+      // article of its own that no locale of the original links to: it shows
+      // up in the translation matrix as a row with nothing in the blog's
+      // default locale, and adds one to the blog's article count per locale.
+      // Resolving the id given lets `--originalArticleId <sibling>` work and
+      // refuses one that is not really in this blog.
+      let originalArticleId = _id
+      if (options.originalArticleId) {
+        // fetchArticle, not getArticle: the client rejects on a 404 after
+        // dumping a `404 / MESSAGE / STACK` block to stderr, so a bare call
+        // makes `!original` unreachable and replaces the guidance below with
+        // a raw stack trace — and in --json mode it corrupts the machine
+        // readable stream. `articles update --original-article-id` resolves
+        // its target the same way.
+        const original = await fetchArticle(options.originalArticleId, {})
+
+        if (!original) {
+          throw new Error(
+            `No article with id ${options.originalArticleId}. Pass the id of the article this one translates, or drop --originalArticleId to create a new original.`,
+          )
+        }
+
+        if (blogId && original.blogId !== blogId) {
+          throw new Error(
+            `Article ${options.originalArticleId} belongs to blog ${original.blogId}, not ${blogId}. A translation lives in the same blog as its original.`,
+          )
+        }
+
+        originalArticleId = original.originalArticleId || original._id
+      }
+
       const articleData = {
         _id,
-        originalArticleId: _id,
+        originalArticleId,
         creationTime,
         lastEditTime: creationTime,
         lastRewriteTime: creationTime,
@@ -291,13 +407,29 @@ function articlesCommand() {
         content,
         blogId,
       }
-      if (locale) articleData.locale = locale
-      if (options.format) articleData.format = options.format
-      if (options.slug) articleData.slug = options.slug
-      if (options.description) articleData.description = options.description
-      if (options.published) articleData.published = true
-      if (options.author) articleData.author = options.author
-      if (options.categories) articleData.categories = options.categories.split(',').map(c => c.trim())
+      if (locale) {
+        articleData.locale = locale
+      }
+      if (options.format) {
+        articleData.format = options.format
+      }
+      if (options.slug) {
+        articleData.slug = options.slug
+      }
+      if (options.description) {
+        articleData.description = options.description
+      }
+      if (options.published) {
+        articleData.published = true
+      }
+      if (options.author) {
+        articleData.author = options.author
+      }
+      if (options.categories) {
+        articleData.categories = options.categories
+          .split(',')
+          .map(c => c.trim())
+      }
 
       const article = await addOrUpdateArticle(articleData)
 
@@ -317,17 +449,33 @@ function articlesCommand() {
   withJson(
     command
       .command('update <idOrSlug>')
-      .description('update an existing article — preserves fields not passed as flags')
+      .description(
+        'update an existing article — preserves fields not passed as flags',
+      )
       .option('-l, --locale [locale]', 'locale for slug lookup')
       .option('--title [title]', 'new title')
       .option('--content [content]', 'new content (inline string)')
-      .option('--content-file [path]', 'path to a file whose contents become the new article content')
+      .option(
+        '--content-file [path]',
+        'path to a file whose contents become the new article content',
+      )
       .option('--description [description]', 'new description')
       .option('--slug [slug]', 'new slug')
       .option('--format [format]', 'content format (markdown or html)')
       .option('--author [author]', 'new author')
-      .option('--categories [categories]', 'comma-separated categories (overwrites existing)')
-      .option('--published [published]', 'published flag (true/false)'),
+      .option(
+        '--categories [categories]',
+        'comma-separated categories (overwrites existing)',
+      )
+      .option('--published [published]', 'published flag (true/false)')
+      .option(
+        '--cover-url [coverUrl]',
+        'cover image URL (absolute http(s) URL, e.g. one already used by another locale of the same article)',
+      )
+      .option(
+        '--original-article-id [originalArticleId]',
+        'attach this article to a translation group as a translation of that original',
+      ),
   ).action(async (idOrSlug, options) => {
     try {
       await ensureAuth()
@@ -344,18 +492,114 @@ function articlesCommand() {
       }
 
       const nowIso = new Date().toISOString()
-      const updated = { ...existing, lastEditTime: nowIso, lastRewriteTime: nowIso }
-      if (options.title !== undefined) updated.title = options.title
-      if (content !== undefined) updated.content = content
-      if (options.description !== undefined) updated.description = options.description
-      if (options.slug !== undefined) updated.slug = options.slug
-      if (options.format !== undefined) updated.format = options.format
-      if (options.author !== undefined) updated.author = options.author
+      const updated = {
+        ...existing,
+        lastEditTime: nowIso,
+        lastRewriteTime: nowIso,
+      }
+      if (options.title !== undefined) {
+        updated.title = options.title
+      }
+      if (content !== undefined) {
+        updated.content = content
+      }
+      if (options.description !== undefined) {
+        updated.description = options.description
+      }
+      if (options.slug !== undefined) {
+        updated.slug = options.slug
+      }
+      if (options.format !== undefined) {
+        updated.format = options.format
+      }
+      if (options.author !== undefined) {
+        updated.author = options.author
+      }
       if (options.categories !== undefined) {
         updated.categories = options.categories.split(',').map(c => c.trim())
       }
       if (options.published !== undefined) {
-        updated.published = options.published === 'true' || options.published === true
+        updated.published =
+          options.published === 'true' || options.published === true
+      }
+      if (options.coverUrl !== undefined) {
+        // Deliberately a copy, not a generation: `generate-cover` always pays
+        // for a brand new AI image, while translations of an article normally
+        // reuse the original locale's cover verbatim, so repairing a missing
+        // one only needs the URL that already exists.
+        const coverUrl = normalizeAbsoluteHttpUrl(options.coverUrl)
+
+        if (!coverUrl) {
+          fail(
+            new Error(
+              '--cover-url must be an absolute http(s) URL, e.g. https://www.imagelato.com/images/my-article-a1b2c3d4.jpg',
+            ),
+            { json: options.json },
+          )
+          return
+        }
+        updated.coverUrl = coverUrl
+      }
+      if (options.originalArticleId !== undefined) {
+        // `originalArticleId` is the grouping key for every translation
+        // surface — hreflang, the language switcher, list_article_translations
+        // and the group-wide cover write. An article created standalone points
+        // at itself, which silently orphans it from its own translations.
+        //
+        // Pointing it somewhere wrong is worse than leaving it orphaned, so
+        // the target has to exist, live in the same blog, and be a group root
+        // rather than another translation.
+        const original = await fetchArticle(options.originalArticleId, {})
+
+        if (!original) {
+          fail(
+            new Error(
+              `--original-article-id ${options.originalArticleId} matches no article`,
+            ),
+            { json: options.json },
+          )
+          return
+        }
+        if (original._id === updated._id) {
+          fail(
+            new Error(
+              '--original-article-id must be another article: an article is already its own group root',
+            ),
+            { json: options.json },
+          )
+          return
+        }
+        if (original.blogId !== updated.blogId) {
+          fail(
+            new Error(
+              `--original-article-id ${original._id} belongs to another blog`,
+            ),
+            { json: options.json },
+          )
+          return
+        }
+        if (
+          original.originalArticleId &&
+          original.originalArticleId !== original._id
+        ) {
+          fail(
+            new Error(
+              `--original-article-id ${original._id} is itself a translation of ${original.originalArticleId}; point at the original instead`,
+            ),
+            { json: options.json },
+          )
+          return
+        }
+        if (original.locale === updated.locale) {
+          fail(
+            new Error(
+              `--original-article-id ${original._id} has the same locale (${original.locale}); a group holds one article per locale`,
+            ),
+            { json: options.json },
+          )
+          return
+        }
+        updated.originalArticleId = original._id
       }
 
       const result = await addOrUpdateArticle(updated)
@@ -410,10 +654,14 @@ function articlesCommand() {
     try {
       await ensureAuth()
 
-      const prompt = (options.prompt || 'A professional blog illustration').slice(0, 4000)
+      const prompt = (
+        options.prompt || 'A professional blog illustration'
+      ).slice(0, 4000)
       const slug = options.slug || 'article-image'
 
-      if (!options.json) console.log('Generating image...')
+      if (!options.json) {
+        console.log('Generating image...')
+      }
 
       const openai = new OpenAI()
       const result = await openai.images.generate({
@@ -427,9 +675,15 @@ function articlesCommand() {
       const base64 = result.data[0].b64_json
       const dataUrl = `data:image/jpeg;base64,${base64}`
 
-      if (!options.json) console.log('Uploading...')
+      if (!options.json) {
+        console.log('Uploading...')
+      }
 
-      const { url } = await addImage({ file: dataUrl, slug, template: 'article-image' })
+      const { url } = await addImage({
+        file: dataUrl,
+        slug,
+        template: 'article-image',
+      })
 
       if (options.json) {
         printJson({ ok: true, url })
@@ -467,7 +721,9 @@ function articlesCommand() {
       }
       prompt = prompt.slice(0, 4000)
 
-      if (!options.json) console.log('Generating cover...')
+      if (!options.json) {
+        console.log('Generating cover...')
+      }
 
       const openai = new OpenAI()
 
@@ -482,7 +738,9 @@ function articlesCommand() {
       const base64 = result.data[0].b64_json
       const dataUrl = `data:image/jpeg;base64,${base64}`
 
-      if (!options.json) console.log('Uploading...')
+      if (!options.json) {
+        console.log('Uploading...')
+      }
 
       const { coverUrl } = await updateArticleCover(articleId, dataUrl)
 
@@ -500,14 +758,19 @@ function articlesCommand() {
   withJson(
     command
       .command('generate')
-      .description('generate a full SEO article (LLM + sitemap-validated internal links + images) and save it')
+      .description(
+        'generate a full SEO article (LLM + sitemap-validated internal links + images) and save it',
+      )
       .option('--topic <title>', 'topic title (skip if using --topic-id)')
       .option('--angle <angle>', 'optional one-line angle for the article')
       .option('--topic-id <id>', 'use a saved topic idea instead of --topic')
       .option('--locale <locale>', 'locale (defaults to blog defaultLocale)')
       .option('--auto-publish', 'publish immediately (default: save as draft)')
       .option('--no-images', 'skip image generation (faster, draft-only)')
-      .option('--no-persist', 'do not save, just return the draft (for inspection)')
+      .option(
+        '--no-persist',
+        'do not save, just return the draft (for inspection)',
+      )
       .option('--blog-id <id>', 'blog id (defaults to polyblog.json)'),
   ).action(async options => {
     try {
@@ -517,7 +780,9 @@ function articlesCommand() {
       const blogId = options.blogId || config.blogId
       if (!blogId) {
         fail(
-          new Error('Missing blogId. Run from a directory with polyblog.json or pass --blog-id'),
+          new Error(
+            'Missing blogId. Run from a directory with polyblog.json or pass --blog-id',
+          ),
           { json: options.json },
         )
         return
@@ -530,14 +795,27 @@ function articlesCommand() {
       }
 
       const body = { blogId }
-      if (options.topicId) body.topicIdeaId = options.topicId
-      else body.topic = { title: options.topic, angle: options.angle || '' }
-      if (options.locale) body.locale = options.locale
-      if (options.autoPublish) body.autoPublish = true
-      if (options.images === false) body.generateImages = false
-      if (options.persist === false) body.persist = false
+      if (options.topicId) {
+        body.topicIdeaId = options.topicId
+      } else {
+        body.topic = { title: options.topic, angle: options.angle || '' }
+      }
+      if (options.locale) {
+        body.locale = options.locale
+      }
+      if (options.autoPublish) {
+        body.autoPublish = true
+      }
+      if (options.images === false) {
+        body.generateImages = false
+      }
+      if (options.persist === false) {
+        body.persist = false
+      }
 
-      if (!options.json) console.log(`Generating article for blog ${blogId}...`)
+      if (!options.json) {
+        console.log(`Generating article for blog ${blogId}...`)
+      }
       const t0 = Date.now()
       const result = await generateArticle(body)
       const elapsed = ((Date.now() - t0) / 1000).toFixed(1)
@@ -561,8 +839,12 @@ function articlesCommand() {
       console.log(`Title:       ${result.title}`)
       console.log(`Slug:        ${result.slug}`)
       console.log(`Description: ${result.description}`)
-      console.log(`Word count:  ${result.stats.wordCount} (min ${result.stats.meetsMinWords ? 'met' : 'NOT met'})`)
-      console.log(`Internal links: ${result.stats.keptLinks.length} kept, ${result.stats.droppedLinks.length} dropped`)
+      console.log(
+        `Word count:  ${result.stats.wordCount} (min ${result.stats.meetsMinWords ? 'met' : 'NOT met'})`,
+      )
+      console.log(
+        `Internal links: ${result.stats.keptLinks.length} kept, ${result.stats.droppedLinks.length} dropped`,
+      )
       if (result.inlineImages?.length) {
         console.log(`Inline images: ${result.inlineImages.length}`)
       }
@@ -586,4 +868,4 @@ function articlesCommand() {
   return command
 }
 
-module.exports = articlesCommand
+export default articlesCommand

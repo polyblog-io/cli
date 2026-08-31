@@ -1,16 +1,23 @@
 {
   "name": "polyblog",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": false,
   "description": "Polyblog CLI — manage multilingual blogs and articles: create, update and publish content, generate SEO articles, research topics from Reddit and RSS, and run the publishing autopilot",
   "license": "Apache-2.0",
   "repository": "github:polyblog-io/cli",
   "homepage": "https://www.polyblog.io/developers/",
   "author": "Polyblog",
-  "type": "commonjs",
+  "type": "module",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
   "main": "./dist/index.js",
   "bin": {
-    "polyblog": "./dist/index.js"
+    "polyblog": "./bin/polyblog.js"
   },
   "engines": {
     "node": ">=18.0.0"
@@ -20,9 +27,11 @@
     "develop": "node index.js",
     "prepublishOnly": "npm run build",
     "publish:npm": "npm publish --access public",
-    "publish:repo": "node scripts/publishCli.mjs"
+    "publish:repo": "node scripts/publishCli.mjs",
+    "test:smoke": "node scripts/build.js && node --check dist/index.js && node dist/index.js --version"
   },
   "files": [
+    "bin",
     "dist",
     "skills"
   ],
@@ -30,7 +39,8 @@
     "blog",
     "articles",
     "multilingual",
-    "cms"
+    "cms",
+    "cli"
   ],
   "dependencies": {
     "commander": "8.3.0",
@@ -43,7 +53,6 @@
     "@monorepool/agentfirst": "0.0.0",
     "@monorepool/shared": "0.0.0",
     "@polyblog/client": "0.0.0",
-    "esbuild": "0.25.4",
-    "eslint": "10.8.0"
+    "esbuild": "0.25.4"
   }
 }

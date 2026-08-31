@@ -1,9 +1,11 @@
 /* Copyright 2013 - 2024 Waiterio LLC */
-const commander = require('commander')
-const { withJson, printJson, fail } = require('@monorepool/agentfirst/output.js')
-const ensureAuth = require('./ensureAuth.js')
-const getConfig = require('./getConfig.js')
-const getSitemapUrls = require('@polyblog/client/getSitemapUrls.js').default
+
+import { fail, printJson, withJson } from '@monorepool/agentfirst/output.js'
+import getSitemapUrls from '@polyblog/client/getSitemapUrls.js'
+import commander from 'commander'
+
+import ensureAuth from './ensureAuth.js'
+import getConfig from './getConfig.js'
 
 function dim(text) {
   return `\x1b[2m${text}\x1b[0m`
@@ -14,13 +16,18 @@ function bold(text) {
 
 function sitemapCommand() {
   const command = new commander.Command('sitemap')
-  command.description('inspect the blog customDomain sitemap (used by article generation for internal links)')
+  command.description(
+    'inspect the blog customDomain sitemap (used by article generation for internal links)',
+  )
 
   withJson(
     command
       .command('urls')
       .description('list URLs extracted from <customDomain>/sitemap.xml')
-      .option('--locale <locale>', 'filter to a single locale (two-letter code)')
+      .option(
+        '--locale <locale>',
+        'filter to a single locale (two-letter code)',
+      )
       .option('--max-urls <n>', 'cap on URLs returned', '50')
       .option('--blog-id <id>', 'blog id (defaults to polyblog.json)'),
   ).action(async options => {
@@ -31,7 +38,9 @@ function sitemapCommand() {
       const blogId = options.blogId || config.blogId
       if (!blogId) {
         fail(
-          new Error('Missing blogId. Run from a directory with polyblog.json or pass --blog-id'),
+          new Error(
+            'Missing blogId. Run from a directory with polyblog.json or pass --blog-id',
+          ),
           { json: options.json },
         )
         return
@@ -62,7 +71,11 @@ function sitemapCommand() {
       })
       console.log(bold(`Total URLs in sitemap: ${result.totalUrls}`))
       console.log(bold(`Returned: ${result.urls.length}`))
-      console.log(`By locale: ${Object.entries(byLocale).map(([l, n]) => `${l}=${n}`).join(' ')}`)
+      console.log(
+        `By locale: ${Object.entries(byLocale)
+          .map(([l, n]) => `${l}=${n}`)
+          .join(' ')}`,
+      )
       console.log()
 
       console.log(bold('Sample (first 20):'))
@@ -79,4 +92,4 @@ function sitemapCommand() {
   return command
 }
 
-module.exports = sitemapCommand
+export default sitemapCommand

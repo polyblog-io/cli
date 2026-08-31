@@ -1,9 +1,12 @@
 /* Copyright 2013 - 2024 Waiterio LLC */
-const fs = require('fs-extra')
-const path = require('node:path')
-const getConfigPath = require('./getConfigPath.js')
 
-module.exports = function getTopicSources() {
+import path from 'node:path'
+
+import fs from 'fs-extra'
+
+import getConfigPath from './getConfigPath.js'
+
+export default function getTopicSources() {
   const configPath = getConfigPath()
   if (!configPath) return undefined
 
