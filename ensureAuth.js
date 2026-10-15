@@ -12,7 +12,9 @@ import {
   setRefreshTokenForPolyblogClient,
 } from '@polyblog/client/refreshToken.js'
 
+import getApiUrl from './getApiUrl.js'
 import getAppUrl from './getAppUrl.js'
+import packageJson from './package.json' with { type: 'json' }
 import session from './session.js'
 
 // Resolves how this invocation authenticates and feeds the credential to the
@@ -28,7 +30,9 @@ import session from './session.js'
 //
 // Headless (no TTY) with no credential: fails in milliseconds with
 // instructions on stderr instead of opening a browser. On a terminal the
-// pre-agentfirst behavior is kept: the browser login starts by itself.
+// pre-agentfirst behavior is kept: the browser login starts by itself, and it
+// also offers a one-time code, so a terminal on a remote desktop can be logged
+// in from a phone.
 
 const BINARY_NAME = 'polyblog'
 const ENV_KEY_NAME = 'POLYBLOG_API_KEY'
@@ -38,6 +42,7 @@ const failFastHeadless = createEnsureAuth({
   envKeyName: ENV_KEY_NAME,
   binaryName: BINARY_NAME,
   appUrl: getAppUrl(),
+  getApiUrl,
 })
 
 function isInteractive() {
@@ -88,7 +93,13 @@ export default async function ensureAuth() {
   if (!resolved.mode) {
     if (isInteractive()) {
       console.log('Please login first')
-      await loginWithBrowser({ appUrl: getAppUrl(), session })
+      await loginWithBrowser({
+        appUrl: getAppUrl(),
+        getApiUrl,
+        binaryName: BINARY_NAME,
+        version: packageJson.version,
+        session,
+      })
       resolved = resolveLiveCredential()
     } else {
       // Throws with instructions naming `polyblog login` and

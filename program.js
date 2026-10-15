@@ -12,6 +12,7 @@ import commander from 'commander'
 
 import articlesCommand from './articlesCommand.js'
 import blogsCommand from './blogsCommand.js'
+import getApiUrl from './getApiUrl.js'
 import getAppUrl from './getAppUrl.js'
 import packageJson from './package.json' with { type: 'json' }
 import session from './session.js'
@@ -35,6 +36,8 @@ program
     loginCommand({
       binaryName: BINARY_NAME,
       appUrl: getAppUrl(),
+      getApiUrl,
+      version: packageJson.version,
       session,
       envKeyName: ENV_KEY_NAME,
       // One cheap authenticated GET so a wrong key fails at login instead of

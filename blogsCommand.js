@@ -284,6 +284,74 @@ function blogsCommand() {
     }
   })
 
+  // polyblog blogs update <blogIdOrName> --color-primary <hex> ...
+  withJson(
+    command
+      .command('update <blogIdOrName>')
+      .description('update blog configuration and branding')
+      .option('--custom-domain <domain>', 'set the public custom domain')
+      .option('--default-locale <locale>', 'set the default locale')
+      .option('--locales <locales>', 'set comma-separated supported locales')
+      .option('--subpath <subpath>', 'set the blog URL subpath')
+      .option('--articles-format <format>', 'set markdown or html articles')
+      .option('--favicon-url <url>', 'set the favicon URL')
+      .option('--logo <url>', 'set the logo URL')
+      .option('--color-primary <hex>', 'set the primary brand color')
+      .option('--color-secondary <hex>', 'set the secondary brand color'),
+  ).action(async (blogIdOrName, options) => {
+    try {
+      await ensureAuth()
+
+      const blog = await getBlog(blogIdOrName)
+      if (!blog) {
+        fail(new Error('Blog not found'), { json: options.json })
+        return
+      }
+
+      const updates = {}
+      const optionFields = {
+        articlesFormat: 'articlesFormat',
+        colorPrimary: 'colorPrimary',
+        colorSecondary: 'colorSecondary',
+        customDomain: 'customDomain',
+        defaultLocale: 'defaultLocale',
+        faviconUrl: 'faviconUrl',
+        logo: 'logo',
+        subpath: 'subpath',
+      }
+      Object.entries(optionFields).forEach(([option, field]) => {
+        if (options[option] !== undefined) {
+          updates[field] = options[option]
+        }
+      })
+      if (options.locales !== undefined) {
+        updates.locales = options.locales
+          .split(',')
+          .map(locale => locale.trim())
+          .filter(Boolean)
+      }
+
+      if (Object.keys(updates).length === 0) {
+        fail(new Error('No blog updates specified'), { json: options.json })
+        return
+      }
+
+      const updatedBlog = await updateBlog({
+        ...blog,
+        ...updates,
+        lastEditTime: Date.now(),
+      })
+
+      if (options.json) {
+        printJson({ ok: true, id: updatedBlog._id || blog._id })
+      } else {
+        console.log(`Updated blog: ${updatedBlog.name || blog.name}`)
+      }
+    } catch (error) {
+      fail(error, { json: options.json })
+    }
+  })
+
   // polyblog blogs set-autopilot <blogIdOrName>
   withJson(
     command

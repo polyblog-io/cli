@@ -41,12 +41,22 @@ polyblog signup --email editor@example.com --json
 
 ## Authentication
 
-Two ways in:
+Three ways in:
 
 - **Browser** — `polyblog login --browser` (or plain `polyblog login` and
   pick it) starts a temporary localhost server, opens your browser to
   app.polyblog.io, and receives the session tokens on the redirect back.
-  Tokens are stored in `~/.polyblog/`.
+  Tokens are stored in `~/.polyblog/`. The same screen shows a one-time code
+  too, so the login can also be approved from another device.
+- **Another device** — `polyblog login --device` is for a terminal whose
+  browser you cannot use: a remote desktop without copy and paste, an SSH
+  session, a server. It prints a link, a QR code and a one-time code such as
+  `WDJB-MJHT`. Scan the QR code with your phone, or open app.polyblog.io/cli
+  on any device where you are signed in to Polyblog and type the code; check
+  that the code matches the terminal and approve. The terminal logs itself in
+  within a couple of seconds. Nothing is typed or pasted on the remote
+  machine. The code works once and expires after ten minutes, and the session
+  only ever travels encrypted to the terminal that asked for it.
 - **API key** — `polyblog login --with-key` prompts (masked) for an API key
   secret and stores it, or export `POLYBLOG_API_KEY=<key secret>` and skip
   the login step entirely — ideal for CI and headless agents. Keys are
@@ -62,7 +72,7 @@ the CLI tells you so).
 On an interactive terminal, a command run without credentials prints "Please
 login first" and starts the browser flow by itself. Without a terminal it
 fails immediately with exit code 1 and instructions on stderr — it never
-opens a browser headlessly.
+opens a browser headlessly (`polyblog login --device` still works there).
 
 The three AI image commands (`articles generate-image`,
 `articles generate-cover`, `blogs generate-cover`) call the OpenAI API
@@ -76,8 +86,9 @@ else, including full article generation, runs server-side and needs no key.
 
 ```bash
 polyblog login --browser    # log in via browser; tokens land in ~/.polyblog/
+polyblog login --device     # approve the login from a phone or another computer
 polyblog login --with-key   # store an API key secret (masked prompt)
-polyblog login              # interactive chooser between the two
+polyblog login              # interactive chooser between the three
 polyblog logout             # clear the stored session and any stored key
 ```
 
@@ -156,8 +167,12 @@ polyblog blogs list                              # id, name, domain per blog
 polyblog blogs get <blogIdOrName>                # raw JSON (omit the argument for all blogs)
 polyblog blogs read <blogIdOrName>               # formatted: locales, domain, quality minimums
 polyblog blogs create <name>                     # create a new blog
+polyblog blogs update <blogIdOrName> --color-primary '#386FA4' --color-secondary '#FFD60A'
 polyblog blogs update-cover <blogIdOrName> ./cover.png   # upload a local image (jpg/jpeg/png/webp)
 ```
+
+`blogs update` preserves every unpassed field. It can set the custom domain,
+locales, subpath/article format, favicon/logo URLs, and both brand colors.
 
 ### Autopilot
 
