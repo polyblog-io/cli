@@ -1,10 +1,13 @@
 {
   "name": "polyblog",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "private": false,
   "description": "Polyblog CLI — manage multilingual blogs and articles: create, update and publish content, generate SEO articles, research topics from Reddit and RSS, and run the publishing autopilot",
   "license": "Apache-2.0",
-  "repository": "github:polyblog-io/cli",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/polyblog-io/cli.git"
+  },
   "homepage": "https://www.polyblog.io/developers/",
   "author": "Polyblog",
   "type": "module",
@@ -17,7 +20,7 @@
   },
   "main": "./dist/index.js",
   "bin": {
-    "polyblog": "./bin/polyblog.js"
+    "polyblog": "bin/polyblog.js"
   },
   "engines": {
     "node": ">=18.0.0"

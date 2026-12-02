@@ -12,6 +12,7 @@ import {
   setRefreshTokenForPolyblogClient,
 } from '@polyblog/client/refreshToken.js'
 
+import brand from './brand.js'
 import getApiUrl from './getApiUrl.js'
 import getAppUrl from './getAppUrl.js'
 import packageJson from './package.json' with { type: 'json' }
@@ -94,6 +95,7 @@ export default async function ensureAuth() {
     if (isInteractive()) {
       console.log('Please login first')
       await loginWithBrowser({
+        ...brand,
         appUrl: getAppUrl(),
         getApiUrl,
         binaryName: BINARY_NAME,

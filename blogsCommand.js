@@ -339,7 +339,7 @@ function blogsCommand() {
       const updatedBlog = await updateBlog({
         ...blog,
         ...updates,
-        lastEditTime: Date.now(),
+        lastEditTime: new Date().toISOString(),
       })
 
       if (options.json) {
@@ -441,7 +441,7 @@ function blogsCommand() {
       }
 
       blog.autopilot = next
-      blog.lastEditTime = Date.now()
+      blog.lastEditTime = new Date().toISOString()
       await updateBlog(blog)
 
       if (options.json) {
@@ -584,7 +584,7 @@ function blogsCommand() {
         }
       }
 
-      blog.lastEditTime = Date.now()
+      blog.lastEditTime = new Date().toISOString()
       await updateBlog(blog)
 
       if (options.json) {
